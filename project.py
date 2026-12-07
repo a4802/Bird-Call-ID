@@ -6,7 +6,22 @@ from scipy.signal import correlate, envelope
 
 
 def load_mp3(path: Path, target_samprate: int) -> tuple[np.ndarray, int]:
-    """Loads an MP3 file."""
+    """Loads an MP3 file, scaled to [-1.0, 1.0].
+
+    Parameters
+    ----------
+    path : Path
+        The path to the input MP3 file.
+    target_samprate : int
+        The targeted sample rate in Hz.
+
+    Returns
+    -------
+    samples : np.ndarray
+        The 1D mono audio waveform, normalized.
+    sample_rate : int
+        The sample rate in Hz.
+    """
     if target_samprate <= 0:
         target_samprate = miniaudio.get_file_info(str(path)).sample_rate
     decoded = miniaudio.decode_file(
@@ -20,7 +35,22 @@ def load_mp3(path: Path, target_samprate: int) -> tuple[np.ndarray, int]:
 
 
 def denoise_audio(signal: np.ndarray, fs: int, k: int = 25) -> np.ndarray:
-    """Denoises the 1D audio signal with SVD rank reduction."""
+    """Denoises the 1D audio signal with SVD rank reduction.
+
+    Parameters
+    ----------
+    signal : np.ndarray
+        The 1D audio to be denoised
+    fs : int
+        The sampling frequency in Hz.
+    k : int
+        The amount of leading values to retain, set manually to 25.
+
+    Returns
+    -------
+    reconstructed : np.ndarray
+        The 1D audio reconstructed after denoising.
+    """
     window = int(0.020 * fs)
     step = window // 4
 
@@ -53,7 +83,21 @@ def denoise_audio(signal: np.ndarray, fs: int, k: int = 25) -> np.ndarray:
 
 
 def extract_envelope(signal: np.ndarray, fs: int) -> np.ndarray:
-    """Extracts the raw amplitude envelope using scipy.signal.envelope."""
+    """Extracts the smoothed amplitude envelope,
+    using scipy.signal.envelope, with a 500 Hz cutoff.
+
+    Parameters
+    ----------
+    signal : np.ndarray
+        The 1D audio waveform.
+    fs : int
+        The sampling frequency in Hz.
+
+    Returns
+    -------
+    smoothed_env : np.ndarray
+        The smoothed 1D amplitude envelope.
+    """
     n_samples = len(signal)
     low_bin = max(1, int(500.0 * n_samples / fs))
     raw_envelope = envelope(signal, bp_in=(low_bin, None), residual=None)
@@ -65,7 +109,18 @@ def extract_envelope(signal: np.ndarray, fs: int) -> np.ndarray:
 
 
 def normalize_signal(signal: np.ndarray) -> np.ndarray:
-    """Normalizes the signal to a zero mean to account for volume differences."""
+    """Normalizes the signal to a zero mean to account for volume differences.
+
+    Parameters
+    ----------
+    signal : np.ndarray
+        The 1D array to be normalized.
+
+    Returns
+    -------
+    normalized : np.ndarray
+        The array centered to a mean of zero and unit-normalized.
+    """
     mean_val = float(np.mean(signal))
     centered = np.zeros_like(signal, dtype=np.float64)
     sq_sum = 0.0
